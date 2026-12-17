@@ -1,0 +1,44 @@
+services:
+  - type: web
+    name: breach402-server
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: STELLAR_NETWORK
+        value: stellar:testnet
+      - key: SOROBAN_RPC_URL
+        value: https://soroban-testnet.stellar.org
+      - key: CHANNEL_TOKEN
+        value: CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC
+      - key: CHANNEL_ASSET_SYMBOL
+        value: XLM
+      - key: ATTEMPT_PRICE
+        value: "0.02"
+      - key: INITIAL_BOUNTY_POOL
+        value: "100.00"
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: VAULT_SECRET_PHRASE
+        value: ORBITAL-QUASAR-402-STELLAR
+      - key: CORS_ORIGIN
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: CHANNEL_CONTRACT
+        sync: false
+      - key: COMMITMENT_PUBKEY
+        sync: false
+      - key: COMMITMENT_SECRET
+        sync: false
+      - key: MPP_SECRET_KEY
+        sync: false
+      - key: RECIPIENT_PUBLIC
+        sync: false
+      - key: SIGNER_SECRET
+        sync: false

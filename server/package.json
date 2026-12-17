@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "Breach402 AI Jailbreak Arena backend powered by Stellar MPP Session Mode",
   "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "main": "index.js",
   "scripts": {
     "start": "node index.js",

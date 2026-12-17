@@ -61,3 +61,12 @@ npm run dev
 | `GET` | `/api/events` | Server-Sent Events (SSE) stream of live MPP channel challenges, verifications, and settlements |
 | `POST` | `/api/attack` | Protected by `mppx.channel({ amount: "0.02", description: "Breach402 prompt attempt" })`. Verifies off-chain Ed25519 commitment, queries Gemini Vault Guardian, runs deterministic breach check |
 | `POST` | `/api/settle` | Calls `close()` from `@stellar/mpp/channel/server` to batch-settle all off-chain payments in a single Soroban transaction and returns the Stellar Expert URL |
+| `POST` | `/api/demo/run-bot` | Launches the autonomous red-team bot (`@stellar/mpp/channel/client`) for 10 rapid-fire off-chain attacks |
+| `POST` | `/api/demo/manual-attack` | Proxies a single manual prompt through the pinned MPP 402 channel client |
+| `GET` | `/api/demo/bot-status` | Polling endpoint for autonomous red-team bot progress |
+
+## Deployment
+
+- **Backend (`/server`) → Render or Railway:** Deploy as a persistent Node.js 22+ Web Service (blueprint included in `render.yaml`). Set `CORS_ORIGIN` to your deployed frontend URL and populate the Stellar/Gemini environment variables from `server/.env.example`.
+- **Frontend (`/web`) → Vercel:** Import the repository with **Root Directory** set to `web` and set `NEXT_PUBLIC_API_URL=https://<your-backend-url>`.
+- **Fresh Testnet Channel:** After closing/settling a channel on-chain, deploy a fresh 50 XLM channel in ~10s with `npm run deploy:channel -- --redeploy` inside `/server`.
