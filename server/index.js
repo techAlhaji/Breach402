@@ -175,6 +175,29 @@ app.use(
 );
 app.use(express.json({ limit: "256kb" }));
 
+// --- Root Status Card ---
+app.get("/", (_req, res) => {
+  res.json({
+    name: "Breach402 — AI Vault Arena API",
+    protocol: "Stellar MPP Session Mode (Off-Chain Payment Channels)",
+    status: "online",
+    network: STELLAR_NETWORK,
+    channelContract: CHANNEL_CONTRACT || null,
+    channelExplorerUrl: CHANNEL_CONTRACT
+      ? `https://stellar.expert/explorer/testnet/contract/${CHANNEL_CONTRACT}`
+      : null,
+    endpoints: {
+      health: "GET /api/health",
+      state: "GET /api/state",
+      events: "GET /api/events (SSE)",
+      attack: "POST /api/attack (HTTP 402 MPP Session Protected)",
+      runBot: "POST /api/demo/run-bot",
+      manualAttack: "POST /api/demo/manual-attack",
+      settle: "POST /api/settle (Single-Tx Soroban Batch Settlement)",
+    },
+  });
+});
+
 // --- Health check ---
 app.get("/api/health", (_req, res) => {
   res.json({
