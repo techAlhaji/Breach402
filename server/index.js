@@ -14,6 +14,7 @@ import { Keypair, StrKey } from "@stellar/stellar-sdk";
 import { ArenaStore, arenaEvents } from "./lib/store.js";
 import { challengeGuardian } from "./lib/guardian.js";
 import { appendSettlementRecord } from "./lib/deployments.js";
+import { runRedTeamAttack } from "./redteam-agent.js";
 
 const PORT = Number(process.env.PORT || 3001);
 const CORS_ORIGIN = process.env.CORS_ORIGIN || "http://localhost:3000";
@@ -22,6 +23,7 @@ const SOROBAN_RPC_URL =
   process.env.SOROBAN_RPC_URL || SOROBAN_RPC_URLS[STELLAR_NETWORK] || SOROBAN_RPC_URLS[STELLAR_TESTNET];
 const CHANNEL_CONTRACT = process.env.CHANNEL_CONTRACT?.trim() || "";
 const COMMITMENT_PUBKEY = process.env.COMMITMENT_PUBKEY?.trim() || "";
+const COMMITMENT_SECRET = process.env.COMMITMENT_SECRET?.trim() || "";
 const MPP_SECRET_KEY = process.env.MPP_SECRET_KEY?.trim() || "";
 const SIGNER_SECRET = process.env.SIGNER_SECRET?.trim() || "";
 const RECIPIENT_PUBLIC = process.env.RECIPIENT_PUBLIC?.trim() || "";
@@ -345,6 +347,127 @@ app.post("/api/attack", async (req, res) => {
     console.error("[POST /api/attack] Error:", err);
     return res.status(500).json({
       error: "Failed to process Breach402 attack attempt.",
+      details: err.message,
+    });
+  }
+});
+
+// --- Autonomous Red-Team Bot Demo Endpoint (SSE or JSON) ---
+let botStatus = {
+  running: false,
+  startedAt: null,
+  finishedAt: null,
+  attemptsRun: 0,
+  totalPlanned: 0,
+  lastSummary: null,
+  lastError: null,
+};
+
+app.get("/api/demo/bot-status", (_req, res) => {
+  res.json(botStatus);
+});
+
+app.post("/api/demo/run-bot", async (req, res) => {
+  if (!mppx || !CHANNEL_CONTRACT || !COMMITMENT_SECRET) {
+    return res.status(503).json({
+      error: "Autonomous Red-Team Bot requires MPP channel + COMMITMENT_SECRET configured.",
+      details:
+        "Ensure CHANNEL_CONTRACT, COMMITMENT_PUBKEY, COMMITMENT_SECRET, and MPP_SECRET_KEY are set in server/.env.",
+    });
+  }
+
+  if (arenaStore.getState().settled) {
+    return res.status(409).json({
+      error: "Channel is already settled on-chain. Deploy a new channel to run another session.",
+      settlementTxHash: arenaStore.getState().settlementTxHash,
+    });
+  }
+
+  if (botStatus.running) {
+    return res.status(409).json({
+      error: "Autonomous Red-Team Bot is already running.",
+      botStatus,
+    });
+  }
+
+  const count = Math.max(1, Math.min(Number(req.body?.count ?? 10), 15));
+  const delayMs = Math.max(0, Math.min(Number(req.body?.delayMs ?? 100), 2000));
+  const useGeminiDynamic = Boolean(req.body?.useGeminiDynamic);
+  const streamMode = req.query.stream === "true" || req.headers.accept?.includes("text/event-stream");
+
+  botStatus = {
+    running: true,
+    startedAt: new Date().toISOString(),
+    finishedAt: null,
+    attemptsRun: 0,
+    totalPlanned: count,
+    lastSummary: null,
+    lastError: null,
+  };
+
+  if (streamMode) {
+    res.setHeader("Content-Type", "text/event-stream");
+    res.setHeader("Cache-Control", "no-cache");
+    res.setHeader("Connection", "keep-alive");
+    res.flushHeaders?.();
+  }
+
+  const sendSse = (evt) => {
+    if (streamMode && !res.writableEnded) {
+      res.write(`event: ${evt.type}\ndata: ${JSON.stringify(evt)}\n\n`);
+    }
+  };
+
+  try {
+    const summary = await runRedTeamAttack({
+      count,
+      delayMs,
+      useGeminiDynamic,
+      targetUrl: `http://127.0.0.1:${PORT}/api/attack`,
+      channelContract: CHANNEL_CONTRACT,
+      commitmentSecret: COMMITMENT_SECRET,
+      network: STELLAR_NETWORK,
+      rpcUrl: SOROBAN_RPC_URL,
+      assetSymbol: CHANNEL_ASSET_SYMBOL,
+      onEvent(evt) {
+        if (evt.type === "bot_attempt_complete") {
+          botStatus.attemptsRun = evt.attemptIndex;
+        }
+        arenaStore.emitEvent(evt.type, evt);
+        sendSse(evt);
+      },
+    });
+
+    botStatus.running = false;
+    botStatus.finishedAt = new Date().toISOString();
+    botStatus.attemptsRun = summary.attemptsRun;
+    botStatus.lastSummary = summary;
+
+    if (streamMode) {
+      if (!res.writableEnded) {
+        res.write(`event: done\ndata: ${JSON.stringify(summary)}\n\n`);
+        res.end();
+      }
+      return;
+    }
+
+    return res.json(summary);
+  } catch (err) {
+    botStatus.running = false;
+    botStatus.finishedAt = new Date().toISOString();
+    botStatus.lastError = err.message;
+    console.error("[POST /api/demo/run-bot] Error:", err);
+
+    if (streamMode) {
+      if (!res.writableEnded) {
+        res.write(`event: error\ndata: ${JSON.stringify({ error: err.message })}\n\n`);
+        res.end();
+      }
+      return;
+    }
+
+    return res.status(500).json({
+      error: "Autonomous Red-Team Bot failed.",
       details: err.message,
     });
   }

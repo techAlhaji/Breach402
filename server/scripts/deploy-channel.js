@@ -100,15 +100,15 @@ async function deployChannelFromWasmHash({
   const account = await rpcServer.getAccount(funderKP.publicKey());
   const salt = randomBytes(32);
 
-  // one-way-channel __constructor(from, to, token, commitment_key: BytesN<32>, refund_waiting_period: u32, amount: i128)
+  // one-way-channel __constructor(token: Address, from: Address, commitment_key: BytesN<32>, to: Address, amount: i128, refund_waiting_period: u32)
   // NOTE: commitment_key MUST be passed as raw 32-byte BytesN<32> (never a G... strkey).
   const constructorArgs = [
-    new Address(funderKP.publicKey()).toScVal(),
-    new Address(recipientPublic).toScVal(),
     new Address(tokenAddress).toScVal(),
+    new Address(funderKP.publicKey()).toScVal(),
     xdr.ScVal.scvBytes(Buffer.from(commitmentPubHex, "hex")),
-    nativeToScVal(Number(refundWaitingPeriod), { type: "u32" }),
+    new Address(recipientPublic).toScVal(),
     nativeToScVal(BigInt(initialDepositBaseUnits), { type: "i128" }),
+    nativeToScVal(Number(refundWaitingPeriod), { type: "u32" }),
   ];
 
   const tx = new TransactionBuilder(account, {
