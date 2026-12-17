@@ -1,0 +1,23 @@
+{
+  "name": "breach402-server",
+  "version": "1.0.0",
+  "description": "Breach402 AI Jailbreak Arena backend powered by Stellar MPP Session Mode",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js",
+    "setup:testnet": "node scripts/setup-testnet.js",
+    "deploy:channel": "node scripts/deploy-channel.js"
+  },
+  "dependencies": {
+    "@google/genai": "^1.0.0",
+    "@stellar/mpp": "latest",
+    "@stellar/stellar-sdk": "^15.1.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0",
+    "mppx": "0.6.31",
+    "viem": "2.53.1"
+  }
+}
