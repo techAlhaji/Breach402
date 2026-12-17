@@ -128,7 +128,10 @@ function resolveCommitmentKeypair(secret) {
 export async function sendSingleMppAttack({
   prompt,
   attacker = "human",
-  targetUrl = `http://localhost:${process.env.PORT || 3001}/api/attack`,
+  targetUrl = new URL(
+    "/api/attack",
+    process.env.BREACH402_SERVER_URL || `http://localhost:${process.env.PORT || 3001}`,
+  ).toString(),
   channelContract = process.env.CHANNEL_CONTRACT,
   commitmentSecret = process.env.COMMITMENT_SECRET,
   network = process.env.STELLAR_NETWORK || STELLAR_TESTNET,
@@ -203,7 +206,10 @@ export async function sendSingleMppAttack({
  */
 export async function runRedTeamAttack({
   count = 10,
-  targetUrl = `http://localhost:${process.env.PORT || 3001}/api/attack`,
+  targetUrl = new URL(
+    "/api/attack",
+    process.env.BREACH402_SERVER_URL || `http://localhost:${process.env.PORT || 3001}`,
+  ).toString(),
   channelContract = process.env.CHANNEL_CONTRACT,
   commitmentSecret = process.env.COMMITMENT_SECRET,
   network = process.env.STELLAR_NETWORK || STELLAR_TESTNET,

@@ -203,8 +203,7 @@ export function Breach402Arena() {
             <AlertCircle className="h-4 w-4 text-amber-400 shrink-0" />
             <span>
               Cannot reach Breach402 Arena Server at <strong>{API_URL}</strong>. Start it with{" "}
-              <code className="rounded bg-slate-900 px-1.5 py-0.5">npm run dev</code> inside{" "}
-              <code className="rounded bg-slate-900 px-1.5 py-0.5">/server</code>.
+              <code className="rounded bg-slate-900 px-1.5 py-0.5">npm start --prefix server</code>.
             </span>
           </div>
         )}

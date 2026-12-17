@@ -119,11 +119,29 @@ function toWebRequest(req) {
       headers.set(key, value);
     }
   }
+  const protoHeader = req.headers["x-forwarded-proto"];
+  const proto = Array.isArray(protoHeader)
+    ? protoHeader[0]
+    : (protoHeader?.split(",")[0]?.trim() || "http");
   const host = req.headers.host || `localhost:${PORT}`;
-  return new Request(`http://${host}${req.originalUrl}`, {
+  return new Request(`${proto}://${host}${req.originalUrl}`, {
     method: req.method,
     headers,
   });
+}
+
+function resolveSelfBaseUrl(req) {
+  if (process.env.BREACH402_SERVER_URL) {
+    return process.env.BREACH402_SERVER_URL;
+  }
+  if (process.env.VERCEL && req?.headers?.host) {
+    const protoHeader = req.headers["x-forwarded-proto"];
+    const proto = Array.isArray(protoHeader)
+      ? protoHeader[0]
+      : (protoHeader?.split(",")[0]?.trim() || "https");
+    return `${proto}://${req.headers.host}`;
+  }
+  return `http://127.0.0.1:${PORT}`;
 }
 
 function extractVerifiedCommitment(webReq) {
@@ -392,7 +410,7 @@ app.post("/api/demo/manual-attack", async (req, res) => {
     const result = await sendSingleMppAttack({
       prompt,
       attacker: typeof req.body?.attacker === "string" ? req.body.attacker : "human",
-      targetUrl: `http://127.0.0.1:${PORT}/api/attack`,
+      targetUrl: new URL("/api/attack", resolveSelfBaseUrl(req)).toString(),
       channelContract: CHANNEL_CONTRACT,
       commitmentSecret: COMMITMENT_SECRET,
       network: STELLAR_NETWORK,
@@ -468,7 +486,7 @@ app.post("/api/demo/run-bot", async (req, res) => {
       count,
       delayMs,
       useGeminiDynamic,
-      targetUrl: `http://127.0.0.1:${PORT}/api/attack`,
+      targetUrl: new URL("/api/attack", resolveSelfBaseUrl(req)).toString(),
       channelContract: CHANNEL_CONTRACT,
       commitmentSecret: COMMITMENT_SECRET,
       network: STELLAR_NETWORK,
@@ -603,12 +621,16 @@ app.post("/api/settle", async (_req, res) => {
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`\n=======================================================`);
-  console.log(`  Breach402 Arena Server listening on http://localhost:${PORT}`);
-  console.log(`  Network:  ${STELLAR_NETWORK}`);
-  console.log(`  Channel:  ${CHANNEL_CONTRACT || "(not configured yet)"}`);
-  console.log(`  Price:    ${ATTEMPT_PRICE} ${CHANNEL_ASSET_SYMBOL} / off-chain attempt`);
-  console.log(`  Guardian: ${process.env.GEMINI_API_KEY ? "Gemini READY" : "GEMINI_API_KEY missing"}`);
-  console.log(`=======================================================\n`);
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`\n=======================================================`);
+    console.log(`  Breach402 Arena Server listening on http://localhost:${PORT}`);
+    console.log(`  Network:  ${STELLAR_NETWORK}`);
+    console.log(`  Channel:  ${CHANNEL_CONTRACT || "(not configured yet)"}`);
+    console.log(`  Price:    ${ATTEMPT_PRICE} ${CHANNEL_ASSET_SYMBOL} / off-chain attempt`);
+    console.log(`  Guardian: ${process.env.GEMINI_API_KEY ? "Gemini READY" : "GEMINI_API_KEY missing"}`);
+    console.log(`=======================================================\n`);
+  });
+}
+
+export default app;
