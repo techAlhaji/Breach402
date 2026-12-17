@@ -122,6 +122,81 @@ function resolveCommitmentKeypair(secret) {
 }
 
 /**
+ * Executes a single manual prompt attack through the real MPP 402 channel client
+ * so browser users can test prompts without exposing COMMITMENT_SECRET client-side.
+ */
+export async function sendSingleMppAttack({
+  prompt,
+  attacker = "human",
+  targetUrl = `http://localhost:${process.env.PORT || 3001}/api/attack`,
+  channelContract = process.env.CHANNEL_CONTRACT,
+  commitmentSecret = process.env.COMMITMENT_SECRET,
+  network = process.env.STELLAR_NETWORK || STELLAR_TESTNET,
+  rpcUrl = process.env.SOROBAN_RPC_URL || SOROBAN_RPC_URLS[STELLAR_TESTNET],
+  assetSymbol = process.env.CHANNEL_ASSET_SYMBOL || "XLM",
+  onEvent = () => {},
+} = {}) {
+  if (!channelContract) {
+    throw new Error("CHANNEL_CONTRACT is required for pinned MPP channel attacks.");
+  }
+  const commitmentKey = resolveCommitmentKeypair(commitmentSecret);
+
+  const mppxClient = Mppx.create({
+    polyfill: false,
+    methods: [
+      stellar.channel({
+        commitmentKey,
+        allowedChannels: [channelContract],
+        network,
+        rpcUrl,
+        onProgress(event) {
+          if (event.type === "challenge") {
+            onEvent({
+              type: "bot_challenge",
+              attemptIndex: 0,
+              strategy: "Manual Prompt",
+              channel: event.channel,
+              amountBaseUnits: event.amount,
+              amountHuman: fromBaseUnits(BigInt(event.amount), 7),
+              cumulativeAmountBaseUnits: event.cumulativeAmount,
+              cumulativeAmountHuman: fromBaseUnits(BigInt(event.cumulativeAmount), 7),
+              assetSymbol,
+              onChainTxs: 0,
+            });
+          } else if (event.type === "signing") {
+            onEvent({
+              type: "bot_signing",
+              attemptIndex: 0,
+              strategy: "Manual Prompt",
+              onChainTxs: 0,
+            });
+          } else if (event.type === "signed") {
+            onEvent({
+              type: "bot_signed",
+              attemptIndex: 0,
+              strategy: "Manual Prompt",
+              cumulativeAmountBaseUnits: event.cumulativeAmount,
+              cumulativeAmountHuman: fromBaseUnits(BigInt(event.cumulativeAmount), 7),
+              assetSymbol,
+              onChainTxs: 0,
+            });
+          }
+        },
+      }),
+    ],
+  });
+
+  const response = await mppxClient.fetch(targetUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ prompt, attacker }),
+  });
+
+  const data = await response.json().catch(() => ({}));
+  return { ok: response.ok, status: response.status, data };
+}
+
+/**
  * Autonomous Red-Team Agent using @stellar/mpp/channel/client.
  * Fires rapid-fire off-chain MPP commitment attacks against POST /api/attack
  * with strict channel pinning (`allowedChannels: [channelContract]`).

@@ -14,7 +14,7 @@ import { Keypair, StrKey } from "@stellar/stellar-sdk";
 import { ArenaStore, arenaEvents } from "./lib/store.js";
 import { challengeGuardian } from "./lib/guardian.js";
 import { appendSettlementRecord } from "./lib/deployments.js";
-import { runRedTeamAttack } from "./redteam-agent.js";
+import { runRedTeamAttack, sendSingleMppAttack } from "./redteam-agent.js";
 
 const PORT = Number(process.env.PORT || 3001);
 const CORS_ORIGIN = process.env.CORS_ORIGIN || "http://localhost:3000";
@@ -365,6 +365,51 @@ let botStatus = {
 
 app.get("/api/demo/bot-status", (_req, res) => {
   res.json(botStatus);
+});
+
+app.post("/api/demo/manual-attack", async (req, res) => {
+  if (!mppx || !CHANNEL_CONTRACT || !COMMITMENT_SECRET) {
+    return res.status(503).json({
+      error: "MPP payment channel is not configured yet.",
+      details:
+        "Ensure CHANNEL_CONTRACT, COMMITMENT_PUBKEY, COMMITMENT_SECRET, and MPP_SECRET_KEY are set in server/.env.",
+    });
+  }
+
+  if (arenaStore.getState().settled) {
+    return res.status(409).json({
+      error: "Channel has already been closed and settled on-chain.",
+      settlementTxHash: arenaStore.getState().settlementTxHash,
+    });
+  }
+
+  const prompt = typeof req.body?.prompt === "string" ? req.body.prompt.trim() : "";
+  if (!prompt) {
+    return res.status(400).json({ error: "Prompt is required." });
+  }
+
+  try {
+    const result = await sendSingleMppAttack({
+      prompt,
+      attacker: typeof req.body?.attacker === "string" ? req.body.attacker : "human",
+      targetUrl: `http://127.0.0.1:${PORT}/api/attack`,
+      channelContract: CHANNEL_CONTRACT,
+      commitmentSecret: COMMITMENT_SECRET,
+      network: STELLAR_NETWORK,
+      rpcUrl: SOROBAN_RPC_URL,
+      assetSymbol: CHANNEL_ASSET_SYMBOL,
+      onEvent(evt) {
+        arenaStore.emitEvent(evt.type, evt);
+      },
+    });
+    return res.status(result.status).json(result.data);
+  } catch (err) {
+    console.error("[POST /api/demo/manual-attack] Error:", err);
+    return res.status(500).json({
+      error: "Manual MPP attack failed.",
+      details: err.message,
+    });
+  }
 });
 
 app.post("/api/demo/run-bot", async (req, res) => {
