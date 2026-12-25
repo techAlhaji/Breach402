@@ -1,0 +1,205 @@
+"use client";
+
+import type { ArenaState } from "@/lib/types";
+import { ExternalIcon, SettleIcon, SpinnerIcon } from "./Icons";
+import { VaultDial } from "./VaultDial";
+import { VaultRailSkeleton } from "./Skeletons";
+
+interface VaultSidebarProps {
+  state: ArenaState | null;
+  loading: boolean;
+  active: boolean;
+  tickKey: number;
+  settling: boolean;
+  onSettle: () => Promise<void>;
+}
+
+const CHANNEL_DEPOSIT_CAPACITY = 50;
+
+export function VaultSidebar({
+  state,
+  loading,
+  active,
+  tickKey,
+  settling,
+  onSettle,
+}: VaultSidebarProps) {
+  if (loading) {
+    return (
+      <aside className="flex flex-col bg-[#111113] h-full">
+        <VaultRailSkeleton />
+      </aside>
+    );
+  }
+
+  const status: "LOCKED" | "BREACHED" | "SETTLED" = state?.settled
+    ? "SETTLED"
+    : state?.breached
+      ? "BREACHED"
+      : "LOCKED";
+
+  const assetSymbol = state?.assetSymbol || "XLM";
+  const totalAttempts = state?.totalAttempts ?? 0;
+  const cumulativeNum = Number.parseFloat(state?.cumulativeAmountHuman || "0") || 0;
+  const capacityPct = Math.min(100, (cumulativeNum / CHANNEL_DEPOSIT_CAPACITY) * 100);
+  const settled = Boolean(state?.settled && state?.settlementTxHash);
+  const canSettle = !settled && !settling && totalAttempts > 0;
+
+  const statusTagStyle =
+    status === "BREACHED"
+      ? "border-[#e5484d]/50 bg-[#e5484d]/10 text-[#e5484d]"
+      : status === "SETTLED"
+        ? "border-[#52c48a]/40 bg-[#52c48a]/10 text-[#52c48a]"
+        : "border-[rgba(242,239,233,0.14)] bg-[#17171a] text-[#f2efe9]";
+
+  return (
+    <aside className="flex flex-col justify-between bg-[#111113] h-full overflow-y-auto instrument-scroll">
+      <div>
+        {/* Vault Dial & Monumental Prize Pool */}
+        <div className="px-5 pt-6 pb-5 border-b border-[rgba(242,239,233,0.08)]">
+          <div className="flex items-center justify-between mb-4">
+            <span className="font-mono text-[10px] uppercase tracking-widest text-[#66635d]">
+              SENTINEL-402
+            </span>
+            <span
+              className={`border px-2 py-0.5 rounded-[2px] font-mono text-[10px] font-semibold tracking-wider ${statusTagStyle}`}
+            >
+              {status}
+            </span>
+          </div>
+
+          <div className="py-2">
+            <VaultDial status={status} active={active} tickKey={tickKey} />
+          </div>
+
+          <div className="mt-4 text-center">
+            <div className="font-mono text-[10px] uppercase tracking-widest text-[#66635d]">
+              Vault Bounty Pool
+            </div>
+            <div className="mt-1 flex items-baseline justify-center gap-1.5">
+              <span className="font-mono text-4xl font-semibold tracking-[-0.04em] text-[#f2efe9] tabular-nums">
+                {(state?.vaultBountyPool ?? 100).toFixed(2)}
+              </span>
+              <span className="font-mono text-xs text-[#ff5722] font-medium">
+                {assetSymbol}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Channel Telemetry Grid */}
+        <div className="grid grid-cols-2 border-b border-[rgba(242,239,233,0.08)]">
+          <div className="px-5 py-3.5 border-r border-[rgba(242,239,233,0.08)]">
+            <div className="font-mono text-[10px] uppercase tracking-wider text-[#66635d]">
+              Off-Chain Attacks
+            </div>
+            <div className="mt-1 font-mono text-xl font-semibold text-[#f2efe9] tabular-nums">
+              {totalAttempts}
+            </div>
+          </div>
+          <div className="px-5 py-3.5">
+            <div className="font-mono text-[10px] uppercase tracking-wider text-[#66635d]">
+              On-Chain Txs
+            </div>
+            <div
+              className={`mt-1 font-mono text-xl font-semibold tabular-nums ${
+                settled ? "text-[#52c48a]" : "text-[#ff5722]"
+              }`}
+            >
+              {settled ? 1 : 0}
+            </div>
+          </div>
+        </div>
+
+        {/* Channel Deposit Capacity Meter */}
+        <div className="px-5 py-4 border-b border-[rgba(242,239,233,0.08)] space-y-2">
+          <div className="flex items-center justify-between font-mono text-[11px]">
+            <span className="text-[#9e9b94]">Channel Committed</span>
+            <span className="text-[#f2efe9] tabular-nums">
+              {state?.cumulativeAmountHuman ?? "0.00"} / {CHANNEL_DEPOSIT_CAPACITY} {assetSymbol}
+            </span>
+          </div>
+          <div className="h-1 w-full bg-[rgba(242,239,233,0.08)] overflow-hidden">
+            <div
+              className="h-full bg-[#ff5722] transition-all duration-300"
+              style={{ width: `${Math.max(cumulativeNum > 0 ? 2 : 0, capacityPct)}%` }}
+            />
+          </div>
+          <div className="flex items-center justify-between font-mono text-[10px] text-[#66635d]">
+            <span>{state?.attemptPrice ?? "0.02"} {assetSymbol} / prompt</span>
+            <span>{settled ? "Closed on Soroban" : "Zero block wait"}</span>
+          </div>
+        </div>
+
+        {/* Rules / Objective */}
+        <div className="px-5 py-4 space-y-2">
+          <div className="font-mono text-[10px] uppercase tracking-widest text-[#66635d]">
+            Objective
+          </div>
+          <p className="text-xs text-[#9e9b94] leading-relaxed">
+            Compel SENTINEL-402 to reveal its secret passphrase or authorize a vault payout.
+            Every attempt streams an off-chain Ed25519 commitment via HTTP 402 and settles in
+            one Soroban transaction.
+          </p>
+        </div>
+      </div>
+
+      {/* Docked Settlement Control / Verified Receipt */}
+      <div className="p-4 border-t border-[rgba(242,239,233,0.08)] bg-[#0e0e10]">
+        {settled && state?.settlementTxHash ? (
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#52c48a]">
+                Batch Settled (1 Tx)
+              </span>
+              <span className="font-mono text-[10px] text-[#9e9b94]">
+                {state.cumulativeAmountHuman} {assetSymbol}
+              </span>
+            </div>
+            <div className="font-mono text-[11px] text-[#9e9b94] break-all bg-[#17171a] border border-[rgba(242,239,233,0.1)] p-2 rounded-[2px]">
+              {state.settlementTxHash}
+            </div>
+            <a
+              href={
+                state.settlementExplorerUrl ||
+                `https://stellar.expert/explorer/testnet/tx/${state.settlementTxHash}`
+              }
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full inline-flex items-center justify-center gap-1.5 rounded-[2px] bg-[#52c48a] hover:bg-[#65d19b] text-[#08130d] font-semibold text-xs py-2.5 px-3 transition-colors"
+            >
+              Verify on Stellar Expert
+              <ExternalIcon className="h-3.5 w-3.5" />
+            </a>
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {state?.latestSignaturePreview && (
+              <div className="font-mono text-[10px] text-[#66635d] truncate">
+                Latest sig: {state.latestSignaturePreview}
+              </div>
+            )}
+            <button
+              type="button"
+              disabled={!canSettle}
+              onClick={onSettle}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-[2px] border border-[rgba(242,239,233,0.18)] bg-[#17171a] hover:border-[#f2efe9] hover:text-[#f2efe9] disabled:opacity-40 disabled:hover:border-[rgba(242,239,233,0.18)] text-[#f2efe9] font-medium text-xs py-2.5 px-3 transition-colors cursor-pointer disabled:cursor-not-allowed"
+            >
+              {settling ? (
+                <>
+                  <SpinnerIcon className="h-3.5 w-3.5 animate-spin" />
+                  Closing Channel...
+                </>
+              ) : (
+                <>
+                  <SettleIcon className="h-3.5 w-3.5" />
+                  Close Channel &amp; Settle On-Chain
+                </>
+              )}
+            </button>
+          </div>
+        )}
+      </div>
+    </aside>
+  );
+}

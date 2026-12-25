@@ -1,67 +1,129 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-sans: "Instrument Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
 }
 
 :root {
   color-scheme: dark;
-  --bg-canvas: #0d0f11;
-  --bg-surface: #131619;
-  --bg-elevated: #191d21;
-  --bg-well: #101215;
-  --border-subtle: #23282e;
-  --border-strong: #323942;
-  --ink-primary: #e6e8eb;
-  --ink-secondary: #9ba3ae;
-  --ink-muted: #6c7480;
-  --accent-teal: #2dd4bf;
-  --accent-teal-solid: #14b8a6;
-  --accent-ochre: #e5a93c;
-  --accent-vermilion: #e05252;
+  --chassis: #0b0b0c;
+  --surface: #111113;
+  --surface-raised: #17171a;
+  --hairline: rgba(242, 239, 233, 0.08);
+  --hairline-strong: rgba(242, 239, 233, 0.16);
+  --ink: #f2efe9;
+  --ink-muted: #9e9b94;
+  --ink-subtle: #66635d;
+  --signal: #ff5722;
+  --signal-hover: #ff6e40;
+  --sage: #52c48a;
+  --crimson: #e5484d;
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 html,
 body {
-  background-color: var(--bg-canvas);
-  color: var(--ink-primary);
+  background-color: var(--chassis);
+  color: var(--ink);
   min-height: 100vh;
 }
 
-/* Restrained custom scrollbars for ledger and transcript wells */
-.ledger-scroll::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+/* Precision scrollbars */
+.instrument-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
 }
 
-.ledger-scroll::-webkit-scrollbar-track {
-  background: #101215;
+.instrument-scroll::-webkit-scrollbar-track {
+  background: transparent;
 }
 
-.ledger-scroll::-webkit-scrollbar-thumb {
-  background: #2b3139;
-  border-radius: 2px;
+.instrument-scroll::-webkit-scrollbar-thumb {
+  background: rgba(242, 239, 233, 0.12);
+  border-radius: 1px;
 }
 
-.ledger-scroll::-webkit-scrollbar-thumb:hover {
-  background: #3d4550;
+.instrument-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(242, 239, 233, 0.24);
 }
 
-/* Subtle shimmer for skeleton loaders */
-@keyframes skeleton-shimmer {
+/* Choreographed entrance for messages and clearinghouse tape rows */
+@keyframes row-enter {
   0% {
-    opacity: 0.45;
-  }
-  50% {
-    opacity: 0.8;
+    opacity: 0;
+    transform: translateY(6px);
   }
   100% {
-    opacity: 0.45;
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-row-enter {
+  animation: row-enter 220ms var(--ease-expo) both;
+}
+
+/* Mechanical rotor animations for the Vault Dial */
+@keyframes rotor-idle {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes rotor-active {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+.vault-rotor-idle {
+  transform-origin: 64px 64px;
+  animation: rotor-idle 48s linear infinite;
+}
+
+.vault-rotor-active {
+  transform-origin: 64px 64px;
+  animation: rotor-active 6s linear infinite;
+}
+
+/* Tactile mechanical click on commitment verification */
+@keyframes dial-tick {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.035);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-dial-tick {
+  animation: dial-tick 260ms var(--ease-expo);
+}
+
+/* Skeleton pulse */
+@keyframes skeleton-breathe {
+  0% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0.35;
   }
 }
 
 .skeleton-bar {
-  background-color: #1e2329;
-  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+  background-color: rgba(242, 239, 233, 0.08);
+  animation: skeleton-breathe 1.5s ease-in-out infinite;
 }

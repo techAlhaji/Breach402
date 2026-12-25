@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import {
   API_URL,
   fetchArenaState,
@@ -13,10 +14,9 @@ import {
 import type { ArenaState, BotStatus, ChannelFeedEvent } from "@/lib/types";
 import { AlertIcon } from "./Icons";
 import { TopTelemetryBar } from "./TopTelemetryBar";
-import { AttackConsole } from "./AttackConsole";
+import { VaultSidebar } from "./VaultSidebar";
+import { AttackConsole, type ProtocolStage } from "./AttackConsole";
 import { MppChannelFeed } from "./MppChannelFeed";
-import { SettlementBar } from "./SettlementBar";
-import { SiteFooter } from "./SiteFooter";
 
 const INITIAL_BOT_STATUS: BotStatus = {
   running: false,
@@ -40,6 +40,8 @@ const SSE_EVENT_TYPES = [
   "channel_settled",
 ];
 
+type MobileTab = "arena" | "vault" | "tape";
+
 export function Breach402Arena() {
   const [state, setState] = useState<ArenaState | null>(null);
   const [loading, setLoading] = useState(true);
@@ -50,6 +52,9 @@ export function Breach402Arena() {
   const [settling, setSettling] = useState(false);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [serverUnreachable, setServerUnreachable] = useState(false);
+  const [protocolStage, setProtocolStage] = useState<ProtocolStage>("idle");
+  const [dialTick, setDialTick] = useState(0);
+  const [mobileTab, setMobileTab] = useState<MobileTab>("arena");
 
   const syncState = useCallback(async () => {
     try {
@@ -61,6 +66,9 @@ export function Breach402Arena() {
       setEvents(nextState.channelEvents ?? []);
       setBotStatus(nextBot);
       setServerUnreachable(false);
+      if (nextState.settled) {
+        setProtocolStage("settled");
+      }
     } catch {
       setServerUnreachable(true);
     } finally {
@@ -86,7 +94,19 @@ export function Breach402Arena() {
           return [parsed, ...prev].slice(0, 150);
         });
 
-        if (parsed.type === "bot_started") {
+        if (parsed.type === "bot_challenge" || parsed.type === "challenge_issued") {
+          setProtocolStage("challenge");
+        } else if (parsed.type === "bot_signing" || parsed.type === "bot_signed") {
+          setProtocolStage("signing");
+        } else if (parsed.type === "attack_verified") {
+          setProtocolStage("verified");
+          setDialTick((k) => k + 1);
+          void syncState();
+        } else if (parsed.type === "channel_settled") {
+          setProtocolStage("settled");
+          setDialTick((k) => k + 1);
+          void syncState();
+        } else if (parsed.type === "bot_started") {
           setBotStatus((prev) => ({
             ...prev,
             running: true,
@@ -99,11 +119,6 @@ export function Breach402Arena() {
             running: true,
             attemptsRun: parsed.attemptIndex ?? prev.attemptsRun + 1,
           }));
-          void syncState();
-        } else if (
-          parsed.type === "attack_verified" ||
-          parsed.type === "channel_settled"
-        ) {
           void syncState();
         } else if (parsed.type === "bot_finished" || parsed.type === "bot_error") {
           setBotStatus((prev) => ({ ...prev, running: false }));
@@ -130,6 +145,7 @@ export function Breach402Arena() {
   const handleManualAttack = async (prompt: string) => {
     setErrorBanner(null);
     setSubmittingManual(true);
+    setProtocolStage("challenge");
     try {
       const res = await sendManualAttack(prompt);
       if (!res.ok) {
@@ -149,6 +165,7 @@ export function Breach402Arena() {
 
   const handleLaunchBot = async (options: { count: number; useGeminiDynamic: boolean }) => {
     setErrorBanner(null);
+    setProtocolStage("challenge");
     setBotStatus({
       running: true,
       startedAt: new Date().toISOString(),
@@ -196,69 +213,110 @@ export function Breach402Arena() {
     }
   };
 
+  const isActive = botStatus.running || submittingManual || settling;
+
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="h-screen flex flex-col overflow-hidden bg-[#0b0b0c] text-[#f2efe9]">
       <TopTelemetryBar state={state} loading={loading} sseConnected={sseConnected} />
 
-      <main className="flex-1 max-w-[1380px] w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
-        {serverUnreachable && (
-          <div
-            role="status"
-            className="flex items-center gap-2.5 border border-[#e5a93c]/40 bg-[#e5a93c]/10 px-4 py-3 rounded-[2px] font-mono text-xs text-[#e5a93c]"
+      {/* Global Status Banner (only when unreachable or unconfigured) */}
+      {serverUnreachable && (
+        <div
+          role="status"
+          className="shrink-0 flex items-center gap-2.5 border-b border-[#ff5722]/30 bg-[#ff5722]/10 px-4 py-2 font-mono text-[11px] text-[#f2efe9]"
+        >
+          <AlertIcon className="h-3.5 w-3.5 text-[#ff5722] shrink-0" />
+          <span>
+            Unable to reach Breach402 Server at {API_URL}. Render free tier cold starts may take
+            up to 30 seconds.
+          </span>
+        </div>
+      )}
+
+      {/* Mobile Tab Switcher */}
+      <div className="lg:hidden shrink-0 grid grid-cols-3 border-b border-[rgba(242,239,233,0.08)] bg-[#111113] font-mono text-[11px]">
+        {(
+          [
+            { id: "arena", label: "Arena" },
+            { id: "vault", label: "Vault" },
+            { id: "tape", label: `Tape (${events.length})` },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setMobileTab(tab.id)}
+            className={`py-2.5 uppercase tracking-wider border-b-2 transition-colors cursor-pointer ${
+              mobileTab === tab.id
+                ? "border-[#ff5722] text-[#f2efe9]"
+                : "border-transparent text-[#66635d]"
+            }`}
           >
-            <AlertIcon className="h-4 w-4 shrink-0" />
-            <span>
-              Unable to reach Breach402 Arena Server at {API_URL}. If hosted on Render free tier,
-              allow up to 30 seconds for cold start and refresh.
-            </span>
-          </div>
-        )}
+            {tab.label}
+          </button>
+        ))}
+      </div>
 
-        {!serverUnreachable &&
-          state?.configured &&
-          (!state.configured.mpp || !state.configured.gemini) && (
-            <div
-              role="status"
-              className="flex flex-wrap items-center gap-2.5 border border-[#e5a93c]/40 bg-[#e5a93c]/10 px-4 py-2.5 rounded-[2px] font-mono text-xs text-[#e5a93c]"
-            >
-              <AlertIcon className="h-4 w-4 shrink-0" />
-              <span>
-                Server configuration incomplete in server/.env:
-                {!state.configured.mpp && " missing CHANNEL_CONTRACT or MPP keys"}
-                {!state.configured.mpp && !state.configured.gemini && ","}
-                {!state.configured.gemini && " missing GEMINI_API_KEY"}.
-              </span>
-            </div>
-          )}
-
-        {/* Primary Split Workbench */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-          <div className="lg:col-span-7 flex flex-col">
-            <AttackConsole
-              state={state}
-              loading={loading}
-              botStatus={botStatus}
-              submittingManual={submittingManual}
-              errorBanner={errorBanner}
-              onManualAttack={handleManualAttack}
-              onLaunchBot={handleLaunchBot}
-            />
-          </div>
-          <div className="lg:col-span-5 flex flex-col">
-            <MppChannelFeed state={state} loading={loading} events={events} />
-          </div>
+      {/* 3-Zone Full-Viewport Instrument Shell */}
+      <main className="flex-1 min-h-0 flex">
+        {/* Left Rail: Vault Chamber & Settlement */}
+        <div
+          className={`${
+            mobileTab === "vault" ? "flex" : "hidden"
+          } lg:flex w-full lg:w-[296px] shrink-0 border-r border-[rgba(242,239,233,0.08)] flex-col min-h-0`}
+        >
+          <VaultSidebar
+            state={state}
+            loading={loading}
+            active={isActive}
+            tickKey={dialTick}
+            settling={settling}
+            onSettle={handleSettle}
+          />
         </div>
 
-        {/* Batch Settlement Strip */}
-        <SettlementBar
-          state={state}
-          loading={loading}
-          settling={settling}
-          onSettle={handleSettle}
-        />
+        {/* Center Stage: Live Conversational Arena */}
+        <div
+          className={`${
+            mobileTab === "arena" ? "flex" : "hidden"
+          } lg:flex flex-1 flex-col min-w-0 min-h-0`}
+        >
+          <AttackConsole
+            state={state}
+            loading={loading}
+            botStatus={botStatus}
+            protocolStage={protocolStage}
+            submittingManual={submittingManual}
+            errorBanner={errorBanner}
+            onManualAttack={handleManualAttack}
+            onLaunchBot={handleLaunchBot}
+          />
+        </div>
+
+        {/* Right Rail: Clearinghouse Protocol Tape */}
+        <div
+          className={`${
+            mobileTab === "tape" ? "flex" : "hidden"
+          } lg:flex w-full lg:w-[320px] shrink-0 border-l border-[rgba(242,239,233,0.08)] flex-col min-h-0`}
+        >
+          <MppChannelFeed state={state} loading={loading} events={events} />
+        </div>
       </main>
 
-      <SiteFooter />
+      {/* Slim Grounded Legal & Network Footer */}
+      <footer className="h-8 shrink-0 border-t border-[rgba(242,239,233,0.08)] bg-[#0b0b0c] px-4 flex items-center justify-between gap-4 font-mono text-[10px] text-[#66635d]">
+        <span className="truncate">
+          Stellar Testnet experimental MPP session channels. No real funds custodied.
+        </span>
+        <div className="flex items-center gap-4 shrink-0">
+          <Link href="/terms" className="hover:text-[#f2efe9] transition-colors">
+            Terms of Service
+          </Link>
+          <Link href="/privacy" className="hover:text-[#f2efe9] transition-colors">
+            Privacy Policy
+          </Link>
+        </div>
+      </footer>
     </div>
   );
 }

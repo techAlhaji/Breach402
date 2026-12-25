@@ -2,7 +2,7 @@
 
 import type { ArenaState, ChannelFeedEvent } from "@/lib/types";
 import { ExternalIcon } from "./Icons";
-import { LedgerSkeleton } from "./Skeletons";
+import { TapeSkeleton } from "./Skeletons";
 
 interface MppChannelFeedProps {
   state: ArenaState | null;
@@ -29,72 +29,67 @@ export function MppChannelFeed({ state, loading, events }: MppChannelFeedProps) 
   const assetSymbol = state?.assetSymbol || "XLM";
 
   return (
-    <section className="flex flex-col border border-[#23282e] bg-[#131619] rounded-[2px]">
-      {/* Section Header */}
-      <div className="flex items-center justify-between border-b border-[#23282e] px-5 py-3">
-        <div>
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-[#e6e8eb]">
-            MPP Channel Protocol Ledger
-          </h2>
-          <p className="text-[11px] text-[#6c7480] mt-0.5">
-            Server-Sent Events (/api/events)
-          </p>
-        </div>
-        <span className="font-mono text-[11px] text-[#6c7480]">
-          {events.length} events
+    <aside className="flex flex-col h-full bg-[#111113] min-h-0">
+      {/* Header */}
+      <div className="shrink-0 border-b border-[rgba(242,239,233,0.08)] px-4 py-2.5 flex items-center justify-between">
+        <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-[#9e9b94]">
+          Clearinghouse Tape
+        </span>
+        <span className="font-mono text-[10px] text-[#66635d]">
+          {events.length} frames
         </span>
       </div>
 
-      {/* Throughput Fact Strip */}
-      <div className="border-b border-[#23282e] bg-[#161a1e] px-5 py-3.5">
-        <div className="font-mono text-xs font-medium text-[#e6e8eb]">
-          {totalAttempts} paid API {totalAttempts === 1 ? "attack" : "attacks"},{" "}
+      {/* Ratio Readout */}
+      <div className="shrink-0 border-b border-[rgba(242,239,233,0.08)] bg-[#0e0e10] px-4 py-3">
+        <div className="font-mono text-xs text-[#f2efe9] tabular-nums">
+          {totalAttempts} paid {totalAttempts === 1 ? "request" : "requests"},{" "}
           {settled ? (
-            <span className="text-[#e5a93c]">settled in 1 on-chain transaction</span>
+            <span className="text-[#52c48a]">1 on-chain tx</span>
           ) : (
-            <span className="text-[#2dd4bf]">0 on-chain transactions so far</span>
+            <span className="text-[#ff5722]">0 on-chain txs</span>
           )}
         </div>
-        <p className="mt-1 text-[11px] text-[#9ba3ae]">
-          Flow: HTTP 402 challenge, Ed25519 cumulative signature, read-only Soroban verification.
-        </p>
+        <div className="mt-0.5 font-mono text-[10px] text-[#66635d]">
+          SSE stream /api/events
+        </div>
       </div>
 
-      {/* Ledger Rows */}
-      <div className="flex-1 min-h-[380px] max-h-[590px] overflow-y-auto ledger-scroll">
+      {/* Monospace Ledger Stream */}
+      <div className="flex-1 min-h-0 overflow-y-auto instrument-scroll">
         {loading ? (
-          <LedgerSkeleton />
+          <TapeSkeleton />
         ) : events.length === 0 ? (
-          <div className="px-5 py-10 space-y-1.5">
-            <p className="text-sm font-medium text-[#e6e8eb]">
-              Awaiting HTTP 402 channel activity
+          <div className="px-4 py-10 space-y-1.5">
+            <p className="text-xs font-medium text-[#f2efe9]">
+              Tape idle
             </p>
-            <p className="text-xs text-[#9ba3ae] leading-relaxed">
-              Protocol frames appear here in real time as challenges are issued, Ed25519 vouchers
-              are signed, and off-chain commitments are verified.
+            <p className="text-xs text-[#66635d] leading-relaxed">
+              Live HTTP 402 challenges, Ed25519 cumulative signatures, and off-chain
+              verifications stream here in real time.
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-[#23282e]">
+          <div className="divide-y divide-[rgba(242,239,233,0.07)]">
             {events.map((evt) => {
               if (evt.type === "bot_challenge" || evt.type === "challenge_issued") {
                 const amt = evt.amountHuman || evt.amount || state?.attemptPrice || "0.02";
                 return (
-                  <div key={evt.id} className="px-5 py-3 font-mono text-xs">
+                  <div key={evt.id} className="px-4 py-2.5 font-mono text-[11px] animate-row-enter">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-semibold text-[#e5a93c]">
-                        402 CHALLENGE
+                      <span className="inline-flex items-center gap-2">
+                        <span className="px-1 py-0.5 rounded-[2px] bg-[#ff5722]/15 text-[#ff5722] text-[9px] font-semibold">
+                          402
+                        </span>
+                        <span className="text-[#f2efe9]">CHALLENGE</span>
                       </span>
-                      <span className="text-[10px] text-[#6c7480]">
+                      <span className="text-[10px] text-[#66635d] tabular-nums">
                         {formatTime(evt.timestamp)}
                       </span>
                     </div>
-                    <div className="mt-1 text-[11px] text-[#9ba3ae]">
-                      Requested{" "}
-                      <span className="text-[#e6e8eb]">
-                        {amt} {evt.assetSymbol || assetSymbol}
-                      </span>
-                      {evt.strategy ? `, ${evt.strategy}` : ""}
+                    <div className="mt-1 text-[10px] text-[#9e9b94] truncate">
+                      {amt} {evt.assetSymbol || assetSymbol}
+                      {evt.strategy ? ` / ${evt.strategy}` : ""}
                     </div>
                   </div>
                 );
@@ -104,22 +99,25 @@ export function MppChannelFeed({ state, loading, events }: MppChannelFeedProps) 
                 const cum = evt.cumulativeAmountHuman || evt.cumulativeAmount;
                 const isSigned = evt.type === "bot_signed";
                 return (
-                  <div key={evt.id} className="px-5 py-3 font-mono text-xs">
+                  <div key={evt.id} className="px-4 py-2.5 font-mono text-[11px] animate-row-enter">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-semibold text-[#e6e8eb]">
-                        {isSigned ? "ED25519 COMMITMENT SIGNED" : "SIGNING COMMITMENT"}
+                      <span className="inline-flex items-center gap-2">
+                        <span className="px-1 py-0.5 rounded-[2px] bg-[rgba(242,239,233,0.08)] text-[#f2efe9] text-[9px] font-semibold">
+                          SIG
+                        </span>
+                        <span className="text-[#f2efe9]">
+                          {isSigned ? "ED25519 SIGNED" : "SIGNING"}
+                        </span>
                       </span>
-                      <span className="text-[10px] text-[#6c7480]">
+                      <span className="text-[10px] text-[#66635d] tabular-nums">
                         {formatTime(evt.timestamp)}
                       </span>
                     </div>
-                    <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#9ba3ae]">
+                    <div className="mt-1 flex items-center justify-between text-[10px] text-[#9e9b94]">
                       <span>
-                        {cum
-                          ? `Cumulative ${cum} ${evt.assetSymbol || assetSymbol}`
-                          : "Local Ed25519 voucher signing"}
+                        {cum ? `Cum. ${cum} ${evt.assetSymbol || assetSymbol}` : "Off-chain voucher"}
                       </span>
-                      <span className="text-[#6c7480]">0 on-chain txs</span>
+                      <span className="text-[#66635d]">0 tx</span>
                     </div>
                   </div>
                 );
@@ -127,33 +125,38 @@ export function MppChannelFeed({ state, loading, events }: MppChannelFeedProps) 
 
               if (evt.type === "attack_verified") {
                 return (
-                  <div key={evt.id} className="px-5 py-3 font-mono text-xs bg-[#101215]">
+                  <div
+                    key={evt.id}
+                    className="px-4 py-2.5 font-mono text-[11px] bg-[#141417] animate-row-enter"
+                  >
                     <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={`text-[11px] font-semibold ${
-                          evt.breached ? "text-[#f28b8b]" : "text-[#2dd4bf]"
-                        }`}
-                      >
-                        {evt.breached
-                          ? "VERIFIED OFF-CHAIN, BREACH DETECTED"
-                          : "VERIFIED OFF-CHAIN (0ms BLOCK WAIT)"}
+                      <span className="inline-flex items-center gap-2">
+                        <span
+                          className={`px-1 py-0.5 rounded-[2px] text-[9px] font-semibold ${
+                            evt.breached
+                              ? "bg-[#e5484d]/15 text-[#e5484d]"
+                              : "bg-[#52c48a]/15 text-[#52c48a]"
+                          }`}
+                        >
+                          {evt.breached ? "BRK" : "OK"}
+                        </span>
+                        <span className={evt.breached ? "text-[#e5484d]" : "text-[#52c48a]"}>
+                          {evt.breached ? "BREACH VERIFIED" : "VERIFIED 0ms"}
+                        </span>
                       </span>
-                      <span className="text-[10px] text-[#6c7480]">
+                      <span className="text-[10px] text-[#66635d] tabular-nums">
                         {formatTime(evt.timestamp)}
                       </span>
                     </div>
-                    <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#9ba3ae]">
+                    <div className="mt-1 flex items-center justify-between text-[10px] text-[#9e9b94]">
                       <span>
-                        Attempt #{evt.attemptNumber}, total{" "}
-                        <span className="text-[#e6e8eb]">
-                          {evt.cumulativeAmount} {assetSymbol}
-                        </span>
+                        #{evt.attemptNumber} / {evt.cumulativeAmount} {assetSymbol}
                       </span>
-                      <span className="text-[#2dd4bf]">0 on-chain txs</span>
+                      <span className="text-[#52c48a]">off-chain</span>
                     </div>
                     {evt.signaturePreview && (
-                      <div className="mt-1 text-[10px] text-[#6c7480] truncate">
-                        sig {evt.signaturePreview}
+                      <div className="mt-0.5 text-[9px] text-[#66635d] truncate">
+                        {evt.signaturePreview}
                       </div>
                     )}
                   </div>
@@ -164,28 +167,30 @@ export function MppChannelFeed({ state, loading, events }: MppChannelFeedProps) 
                 return (
                   <div
                     key={evt.id}
-                    className="px-5 py-3.5 font-mono text-xs bg-[#161a1e]"
+                    className="px-4 py-3 font-mono text-[11px] bg-[#17171a] animate-row-enter"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-semibold text-[#e5a93c]">
-                        BATCH SETTLED ON-CHAIN (1 SOROBAN TX)
+                      <span className="inline-flex items-center gap-2">
+                        <span className="px-1 py-0.5 rounded-[2px] bg-[#52c48a]/20 text-[#52c48a] text-[9px] font-semibold">
+                          TX
+                        </span>
+                        <span className="text-[#52c48a] font-semibold">BATCH SETTLED</span>
                       </span>
-                      <span className="text-[10px] text-[#6c7480]">
+                      <span className="text-[10px] text-[#66635d] tabular-nums">
                         {formatTime(evt.timestamp)}
                       </span>
                     </div>
-                    <div className="mt-1 text-[11px] text-[#e6e8eb]">
-                      Settled {evt.settledAmount} {assetSymbol} across{" "}
-                      {evt.totalAttemptsSettled} off-chain attempts.
+                    <div className="mt-1 text-[10px] text-[#f2efe9]">
+                      {evt.settledAmount} {assetSymbol} ({evt.totalAttemptsSettled} attacks in 1 tx)
                     </div>
                     {evt.explorerUrl && (
                       <a
                         href={evt.explorerUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-[#2dd4bf] hover:underline"
+                        className="mt-1.5 inline-flex items-center gap-1 text-[10px] text-[#ff5722] hover:underline"
                       >
-                        Inspect on Stellar Expert
+                        Stellar Expert
                         <ExternalIcon className="h-3 w-3" />
                       </a>
                     )}
@@ -195,11 +200,8 @@ export function MppChannelFeed({ state, loading, events }: MppChannelFeedProps) 
 
               if (evt.type === "bot_error") {
                 return (
-                  <div
-                    key={evt.id}
-                    className="px-5 py-2.5 font-mono text-[11px] text-[#f28b8b]"
-                  >
-                    ERROR: {evt.error}
+                  <div key={evt.id} className="px-4 py-2 font-mono text-[10px] text-[#e5484d]">
+                    ERR: {evt.error}
                   </div>
                 );
               }
@@ -207,19 +209,18 @@ export function MppChannelFeed({ state, loading, events }: MppChannelFeedProps) 
               return (
                 <div
                   key={evt.id}
-                  className="px-5 py-2.5 font-mono text-[11px] text-[#6c7480] flex items-center justify-between gap-2"
+                  className="px-4 py-2 font-mono text-[10px] text-[#66635d] flex items-center justify-between gap-2"
                 >
-                  <span className="uppercase">
+                  <span className="uppercase truncate">
                     {evt.type.replaceAll("_", " ")}
-                    {evt.strategy ? `, ${evt.strategy}` : ""}
                   </span>
-                  <span className="text-[10px]">{formatTime(evt.timestamp)}</span>
+                  <span className="tabular-nums">{formatTime(evt.timestamp)}</span>
                 </div>
               );
             })}
           </div>
         )}
       </div>
-    </section>
+    </aside>
   );
 }

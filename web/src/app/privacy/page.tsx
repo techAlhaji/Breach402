@@ -10,25 +10,25 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-[#0d0f11] text-[#e6e8eb]">
-      <header className="border-b border-[#23282e] bg-[#131619]">
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2.5 text-[#e6e8eb]">
-            <span className="h-7 w-7 border border-[#323942] bg-[#0d0f11] rounded-[2px] flex items-center justify-center text-[#2dd4bf]">
-              <VaultMark className="h-4 w-4" />
+    <div className="min-h-screen flex flex-col bg-[#0b0b0c] text-[#f2efe9]">
+      <header className="h-12 border-b border-[rgba(242,239,233,0.08)] bg-[#0b0b0c]">
+        <div className="max-w-[1380px] mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
+          <Link href="/" className="flex items-center gap-2 text-[#f2efe9]">
+            <span className="h-6 w-6 border border-[rgba(242,239,233,0.16)] bg-[#111113] rounded-[2px] flex items-center justify-center text-[#ff5722]">
+              <VaultMark className="h-3.5 w-3.5" />
             </span>
-            <span className="text-[15px] font-semibold tracking-tight">
-              Breach<span className="font-mono text-[#2dd4bf]">402</span>
+            <span className="text-sm font-semibold tracking-tight">
+              BREACH<span className="font-mono text-[#ff5722]">402</span>
             </span>
           </Link>
-          <nav className="flex items-center gap-5 text-xs text-[#9ba3ae]">
-            <Link href="/" className="hover:text-[#e6e8eb] transition-colors">
+          <nav className="flex items-center gap-5 text-xs text-[#9e9b94]">
+            <Link href="/" className="hover:text-[#f2efe9] transition-colors">
               Arena
             </Link>
-            <Link href="/terms" className="hover:text-[#e6e8eb] transition-colors">
+            <Link href="/terms" className="hover:text-[#f2efe9] transition-colors">
               Terms
             </Link>
-            <Link href="/privacy" className="text-[#e6e8eb] font-medium">
+            <Link href="/privacy" className="text-[#f2efe9] font-medium">
               Privacy
             </Link>
           </nav>
@@ -36,19 +36,19 @@ export default function PrivacyPage() {
       </header>
 
       <main className="flex-1 max-w-[760px] w-full mx-auto px-4 sm:px-6 py-12">
-        <div className="border-b border-[#23282e] pb-6">
-          <p className="font-mono text-[11px] uppercase tracking-wider text-[#2dd4bf]">
+        <div className="border-b border-[rgba(242,239,233,0.08)] pb-6">
+          <p className="font-mono text-[11px] uppercase tracking-wider text-[#ff5722]">
             Legal Documentation
           </p>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[#e6e8eb]">
+          <h1 className="mt-2 text-2xl font-semibold tracking-[-0.02em] text-[#f2efe9]">
             Privacy Policy
           </h1>
-          <p className="mt-2 text-xs font-mono text-[#6c7480]">
+          <p className="mt-2 text-xs font-mono text-[#66635d]">
             Effective Date: December 2026
           </p>
         </div>
 
-        <div className="mt-8 space-y-8 text-sm leading-relaxed text-[#9ba3ae]">
+        <div className="mt-8 space-y-8 text-sm leading-relaxed text-[#9e9b94]">
           <section className="space-y-2.5">
             <h2 className="text-base font-semibold text-[#e6e8eb]">
               1. Information Processed
