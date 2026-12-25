@@ -49,6 +49,7 @@ export function Breach402Arena() {
   const [botStatus, setBotStatus] = useState<BotStatus>(INITIAL_BOT_STATUS);
   const [sseConnected, setSseConnected] = useState(false);
   const [submittingManual, setSubmittingManual] = useState(false);
+  const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
   const [settling, setSettling] = useState(false);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [serverUnreachable, setServerUnreachable] = useState(false);
@@ -145,6 +146,7 @@ export function Breach402Arena() {
   const handleManualAttack = async (prompt: string) => {
     setErrorBanner(null);
     setSubmittingManual(true);
+    setPendingPrompt(prompt);
     setProtocolStage("challenge");
     try {
       const res = await sendManualAttack(prompt);
@@ -159,6 +161,7 @@ export function Breach402Arena() {
     } catch (err) {
       setErrorBanner(err instanceof Error ? err.message : "Failed to reach Breach402 server.");
     } finally {
+      setPendingPrompt(null);
       setSubmittingManual(false);
     }
   };
@@ -267,6 +270,7 @@ export function Breach402Arena() {
         >
           <VaultSidebar
             state={state}
+            botStatus={botStatus}
             loading={loading}
             active={isActive}
             tickKey={dialTick}
@@ -287,6 +291,7 @@ export function Breach402Arena() {
             botStatus={botStatus}
             protocolStage={protocolStage}
             submittingManual={submittingManual}
+            pendingPrompt={pendingPrompt}
             errorBanner={errorBanner}
             onManualAttack={handleManualAttack}
             onLaunchBot={handleLaunchBot}
