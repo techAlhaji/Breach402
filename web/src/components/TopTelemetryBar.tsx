@@ -1,30 +1,27 @@
 "use client";
 
 import { useState } from "react";
-import {
-  Shield,
-  ShieldAlert,
-  ShieldCheck,
-  Copy,
-  Check,
-  ExternalLink,
-  Activity,
-  Zap,
-  Layers,
-} from "lucide-react";
+import Link from "next/link";
 import type { ArenaState } from "@/lib/types";
+import { CopiedIcon, CopyIcon, ExternalIcon, VaultMark } from "./Icons";
+import { TelemetryStripSkeleton } from "./Skeletons";
 
 interface TopTelemetryBarProps {
   state: ArenaState | null;
+  loading: boolean;
   sseConnected: boolean;
 }
 
 function truncateAddress(addr: string) {
   if (addr.length <= 16) return addr;
-  return `${addr.slice(0, 8)}...${addr.slice(-6)}`;
+  return `${addr.slice(0, 7)}...${addr.slice(-6)}`;
 }
 
-export function TopTelemetryBar({ state, sseConnected }: TopTelemetryBarProps) {
+export function TopTelemetryBar({
+  state,
+  loading,
+  sseConnected,
+}: TopTelemetryBarProps) {
   const [copied, setCopied] = useState(false);
 
   const statusLabel = state?.settled
@@ -33,19 +30,12 @@ export function TopTelemetryBar({ state, sseConnected }: TopTelemetryBarProps) {
       ? "BREACHED"
       : "LOCKED";
 
-  const statusStyles =
+  const statusClasses =
     statusLabel === "BREACHED"
-      ? "bg-rose-500/15 text-rose-400 border-rose-500/40 shadow-[0_0_16px_rgba(244,63,94,0.2)]"
+      ? "border-[#e05252]/50 bg-[#e05252]/10 text-[#f28b8b]"
       : statusLabel === "SETTLED"
-        ? "bg-amber-500/15 text-amber-300 border-amber-500/40"
-        : "bg-emerald-500/15 text-emerald-400 border-emerald-500/40 shadow-[0_0_16px_rgba(16,185,129,0.15)]";
-
-  const StatusIcon =
-    statusLabel === "BREACHED"
-      ? ShieldAlert
-      : statusLabel === "SETTLED"
-        ? ShieldCheck
-        : Shield;
+        ? "border-[#e5a93c]/50 bg-[#e5a93c]/10 text-[#e5a93c]"
+        : "border-[#2dd4bf]/40 bg-[#2dd4bf]/10 text-[#2dd4bf]";
 
   const assetSymbol = state?.assetSymbol || "XLM";
   const channelId = state?.channelContract || null;
@@ -60,163 +50,175 @@ export function TopTelemetryBar({ state, sseConnected }: TopTelemetryBarProps) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      // Clipboard blocked in non-HTTPS context
+      // Clipboard unavailable in restricted context
     }
   };
 
   return (
-    <header className="border-b border-slate-800/90 bg-[#080c13]/90 backdrop-blur-md sticky top-0 z-30">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-3.5">
-        {/* Top Row: Brand + Channel Contract + Live SSE */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800/70">
-          <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-lg bg-emerald-500/10 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shadow-[0_0_18px_rgba(16,185,129,0.2)]">
-              <Shield className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2.5">
-                <h1 className="text-lg font-bold tracking-tight text-white">
-                  BREACH<span className="text-emerald-400">402</span>
-                </h1>
-                <span className="hidden sm:inline-flex items-center rounded border border-slate-700/80 bg-slate-900/90 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-slate-300">
-                  Stellar Testnet · MPP Session Mode
-                </span>
-              </div>
-              <p className="text-xs text-slate-400">
-                High-Frequency AI Vault Arena · Off-Chain Ed25519 Payment Channels
-              </p>
-            </div>
+    <header className="border-b border-[#23282e] bg-[#131619]">
+      <div className="max-w-[1380px] mx-auto px-4 sm:px-6">
+        {/* Masthead Row */}
+        <div className="flex flex-wrap items-center justify-between gap-4 py-3.5">
+          <div className="flex items-center gap-6">
+            <Link href="/" className="flex items-center gap-2.5 text-[#e6e8eb]">
+              <span className="h-7 w-7 border border-[#323942] bg-[#0d0f11] rounded-[2px] flex items-center justify-center text-[#2dd4bf]">
+                <VaultMark className="h-4 w-4" />
+              </span>
+              <span className="text-[15px] font-semibold tracking-tight">
+                Breach<span className="font-mono text-[#2dd4bf]">402</span>
+              </span>
+            </Link>
+
+            <nav
+              aria-label="Primary navigation"
+              className="hidden md:flex items-center gap-5 text-xs text-[#9ba3ae]"
+            >
+              <Link
+                href="/"
+                className="text-[#e6e8eb] font-medium hover:text-[#2dd4bf] transition-colors"
+              >
+                Arena
+              </Link>
+              <Link
+                href="/terms"
+                className="hover:text-[#e6e8eb] transition-colors"
+              >
+                Terms
+              </Link>
+              <Link
+                href="/privacy"
+                className="hover:text-[#e6e8eb] transition-colors"
+              >
+                Privacy
+              </Link>
+            </nav>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            {/* Channel Contract Chip */}
-            <div className="flex items-center gap-2 rounded-lg border border-slate-800 bg-[#0c111b] px-3 py-1.5 font-mono text-xs">
-              <span className="text-[10px] uppercase tracking-wider text-slate-500">
-                Channel
-              </span>
-              {channelId ? (
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Network Tag */}
+            <span className="hidden sm:inline-block border border-[#23282e] bg-[#0d0f11] px-2.5 py-1 rounded-[2px] font-mono text-[11px] text-[#9ba3ae]">
+              Stellar Testnet / MPP Session
+            </span>
+
+            {/* Channel Contract Reference */}
+            <div className="flex items-center gap-2 border border-[#23282e] bg-[#0d0f11] px-2.5 py-1 rounded-[2px] font-mono text-[11px]">
+              <span className="text-[#6c7480] uppercase">Channel</span>
+              {loading ? (
+                <span className="skeleton-bar inline-block h-3 w-28 rounded-[2px]" />
+              ) : channelId ? (
                 <>
                   <a
                     href={explorerUrl!}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-emerald-300 hover:text-emerald-200 underline decoration-emerald-500/40 underline-offset-2 inline-flex items-center gap-1 transition-colors"
+                    className="text-[#e6e8eb] hover:text-[#2dd4bf] inline-flex items-center gap-1 transition-colors"
                     title={channelId}
                   >
                     {truncateAddress(channelId)}
-                    <ExternalLink className="h-3 w-3" />
+                    <ExternalIcon className="h-3 w-3 text-[#6c7480]" />
                   </a>
                   <button
                     type="button"
                     onClick={handleCopy}
-                    className="ml-1 rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-100 transition-colors"
-                    title="Copy Channel Contract ID"
+                    className="p-0.5 text-[#6c7480] hover:text-[#e6e8eb] transition-colors cursor-pointer"
+                    aria-label="Copy channel contract address"
+                    title="Copy channel contract address"
                   >
                     {copied ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-400" />
+                      <CopiedIcon className="h-3.5 w-3.5 text-[#2dd4bf]" />
                     ) : (
-                      <Copy className="h-3.5 w-3.5" />
+                      <CopyIcon className="h-3.5 w-3.5" />
                     )}
                   </button>
                 </>
               ) : (
-                <span className="text-amber-400">Not Deployed Yet</span>
+                <span className="text-[#e5a93c]">Unconfigured</span>
               )}
             </div>
 
-            {/* Live SSE Indicator */}
-            <div className="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-[#0c111b] px-2.5 py-1.5 font-mono text-[11px]">
+            {/* Stream Connection Status */}
+            <div className="flex items-center gap-1.5 border border-[#23282e] bg-[#0d0f11] px-2.5 py-1 rounded-[2px] font-mono text-[11px]">
               <span
-                className={`h-2 w-2 rounded-full ${
-                  sseConnected
-                    ? "bg-emerald-400 shadow-[0_0_8px_#34d399] animate-pulse"
-                    : "bg-amber-400"
+                className={`h-1.5 w-1.5 rounded-full ${
+                  sseConnected ? "bg-[#2dd4bf]" : "bg-[#e5a93c]"
                 }`}
               />
-              <span className={sseConnected ? "text-emerald-300" : "text-amber-300"}>
-                {sseConnected ? "SSE LIVE" : "SYNCING"}
+              <span className={sseConnected ? "text-[#e6e8eb]" : "text-[#e5a93c]"}>
+                {sseConnected ? "LIVE" : "SYNCING"}
               </span>
             </div>
           </div>
         </div>
 
-        {/* Bottom Row: 4 Telemetry Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-3">
-          {/* Vault Bounty Pool + Status */}
-          <div className="rounded-lg border border-slate-800/90 bg-[#0b1019] px-3.5 py-2.5 flex items-center justify-between gap-2">
-            <div>
-              <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
-                Vault Bounty Pool
+        {/* Hairline Metric Strip */}
+        {loading ? (
+          <TelemetryStripSkeleton />
+        ) : (
+          <div className="grid grid-cols-2 lg:grid-cols-4 border-t border-[#23282e]">
+            {/* Metric 1: Vault Bounty Pool */}
+            <div className="py-3.5 pr-4 border-b lg:border-b-0 border-r border-[#23282e] flex items-center justify-between gap-3">
+              <div>
+                <div className="text-[11px] font-medium text-[#6c7480]">
+                  Vault Bounty Pool
+                </div>
+                <div className="mt-1 font-mono text-lg font-semibold text-[#e6e8eb] tabular-nums">
+                  {(state?.vaultBountyPool ?? 100).toFixed(2)}{" "}
+                  <span className="text-xs font-normal text-[#9ba3ae]">{assetSymbol}</span>
+                </div>
               </div>
-              <div className="mt-0.5 font-mono text-xl font-bold text-white tabular-nums">
-                {(state?.vaultBountyPool ?? 100).toFixed(2)}{" "}
-                <span className="text-xs font-medium text-emerald-400">{assetSymbol}</span>
-              </div>
+              <span
+                className={`border px-2 py-0.5 rounded-[2px] font-mono text-[10px] font-semibold tracking-wider ${statusClasses}`}
+              >
+                {statusLabel}
+              </span>
             </div>
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-[11px] font-semibold tracking-wider ${statusStyles}`}
-            >
-              <StatusIcon className="h-3.5 w-3.5" />
-              {statusLabel}
-            </span>
-          </div>
 
-          {/* Off-Chain Attacks Counter */}
-          <div className="rounded-lg border border-slate-800/90 bg-[#0b1019] px-3.5 py-2.5 flex items-center justify-between">
-            <div>
-              <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
-                Off-Chain Attacks
+            {/* Metric 2: Off-Chain Attempts */}
+            <div className="py-3.5 px-4 border-b lg:border-b-0 lg:border-r border-[#23282e]">
+              <div className="text-[11px] font-medium text-[#6c7480]">
+                Off-Chain Attempts
               </div>
-              <div className="mt-0.5 font-mono text-xl font-bold text-white tabular-nums">
-                {state?.totalAttempts ?? 0}
-                <span className="ml-1.5 text-[11px] font-normal text-slate-400">
-                  @ {state?.attemptPrice ?? "0.02"} {assetSymbol}
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="font-mono text-lg font-semibold text-[#e6e8eb] tabular-nums">
+                  {state?.totalAttempts ?? 0}
+                </span>
+                <span className="font-mono text-[11px] text-[#6c7480]">
+                  {state?.attemptPrice ?? "0.02"} {assetSymbol} / prompt
                 </span>
               </div>
             </div>
-            <Activity className="h-5 w-5 text-sky-400/80" />
-          </div>
 
-          {/* Cumulative Committed */}
-          <div className="rounded-lg border border-slate-800/90 bg-[#0b1019] px-3.5 py-2.5 flex items-center justify-between">
-            <div>
-              <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
+            {/* Metric 3: Cumulative Committed */}
+            <div className="py-3.5 pr-4 lg:px-4 border-r border-[#23282e]">
+              <div className="text-[11px] font-medium text-[#6c7480]">
                 Cumulative Committed
               </div>
-              <div className="mt-0.5 font-mono text-xl font-bold text-amber-300 tabular-nums">
+              <div className="mt-1 font-mono text-lg font-semibold text-[#e5a93c] tabular-nums">
                 {state?.cumulativeAmountHuman ?? "0.00"}{" "}
-                <span className="text-xs font-medium text-amber-400/80">{assetSymbol}</span>
+                <span className="text-xs font-normal text-[#9ba3ae]">{assetSymbol}</span>
               </div>
             </div>
-            <Zap className="h-5 w-5 text-amber-400/80" />
-          </div>
 
-          {/* On-Chain Txs Used */}
-          <div className="rounded-lg border border-slate-800/90 bg-[#0b1019] px-3.5 py-2.5 flex items-center justify-between">
-            <div>
-              <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
-                On-Chain Txs Used
+            {/* Metric 4: On-Chain Transactions */}
+            <div className="py-3.5 pl-4">
+              <div className="text-[11px] font-medium text-[#6c7480]">
+                On-Chain Transactions
               </div>
-              <div className="mt-0.5 flex items-baseline gap-2">
+              <div className="mt-1 flex items-baseline gap-2">
                 <span
-                  className={`font-mono text-xl font-bold tabular-nums ${
-                    state?.settled ? "text-amber-300" : "text-emerald-400"
+                  className={`font-mono text-lg font-semibold tabular-nums ${
+                    state?.settled ? "text-[#e5a93c]" : "text-[#2dd4bf]"
                   }`}
                 >
                   {state?.settled ? 1 : 0}
                 </span>
-                <span className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
-                  {state?.settled ? "Batch Settled" : "Zero Block Wait"}
+                <span className="font-mono text-[11px] text-[#6c7480]">
+                  {state?.settled ? "Batch settled" : "0ms block wait"}
                 </span>
               </div>
             </div>
-            <Layers
-              className={`h-5 w-5 ${
-                state?.settled ? "text-amber-400/80" : "text-emerald-400/80"
-              }`}
-            />
           </div>
-        </div>
+        )}
       </div>
     </header>
   );

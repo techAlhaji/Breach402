@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AlertCircle } from "lucide-react";
 import {
   API_URL,
   fetchArenaState,
@@ -12,10 +11,12 @@ import {
   settleChannel,
 } from "@/lib/api";
 import type { ArenaState, BotStatus, ChannelFeedEvent } from "@/lib/types";
+import { AlertIcon } from "./Icons";
 import { TopTelemetryBar } from "./TopTelemetryBar";
 import { AttackConsole } from "./AttackConsole";
 import { MppChannelFeed } from "./MppChannelFeed";
 import { SettlementBar } from "./SettlementBar";
+import { SiteFooter } from "./SiteFooter";
 
 const INITIAL_BOT_STATUS: BotStatus = {
   running: false,
@@ -41,6 +42,7 @@ const SSE_EVENT_TYPES = [
 
 export function Breach402Arena() {
   const [state, setState] = useState<ArenaState | null>(null);
+  const [loading, setLoading] = useState(true);
   const [events, setEvents] = useState<ChannelFeedEvent[]>([]);
   const [botStatus, setBotStatus] = useState<BotStatus>(INITIAL_BOT_STATUS);
   const [sseConnected, setSseConnected] = useState(false);
@@ -61,6 +63,8 @@ export function Breach402Arena() {
       setServerUnreachable(false);
     } catch {
       setServerUnreachable(true);
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -132,7 +136,7 @@ export function Breach402Arena() {
         const msg =
           (typeof res.data.error === "string" && res.data.error) ||
           `Attack request failed (${res.status})`;
-        const details = typeof res.data.details === "string" ? ` — ${res.data.details}` : "";
+        const details = typeof res.data.details === "string" ? `: ${res.data.details}` : "";
         setErrorBanner(`${msg}${details}`);
       }
       await syncState();
@@ -164,7 +168,7 @@ export function Breach402Arena() {
         const msg =
           (typeof res.data.error === "string" && res.data.error) ||
           `Bot launch failed (${res.status})`;
-        const details = typeof res.data.details === "string" ? ` — ${res.data.details}` : "";
+        const details = typeof res.data.details === "string" ? `: ${res.data.details}` : "";
         setErrorBanner(`${msg}${details}`);
       }
     } catch (err) {
@@ -181,7 +185,7 @@ export function Breach402Arena() {
       const res = await settleChannel();
       if (!res.ok) {
         setErrorBanner(
-          `${res.data.error || "Settlement failed"}${res.data.details ? ` — ${res.data.details}` : ""}`,
+          `${res.data.error || "Settlement failed"}${res.data.details ? `: ${res.data.details}` : ""}`,
         );
       }
       await syncState();
@@ -194,16 +198,18 @@ export function Breach402Arena() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <TopTelemetryBar state={state} sseConnected={sseConnected} />
+      <TopTelemetryBar state={state} loading={loading} sseConnected={sseConnected} />
 
-      <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
-        {/* Connection / Config Notice */}
+      <main className="flex-1 max-w-[1380px] w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
         {serverUnreachable && (
-          <div className="flex items-center gap-2.5 rounded-xl border border-amber-500/40 bg-amber-950/30 px-4 py-3 font-mono text-xs text-amber-200">
-            <AlertCircle className="h-4 w-4 text-amber-400 shrink-0" />
+          <div
+            role="status"
+            className="flex items-center gap-2.5 border border-[#e5a93c]/40 bg-[#e5a93c]/10 px-4 py-3 rounded-[2px] font-mono text-xs text-[#e5a93c]"
+          >
+            <AlertIcon className="h-4 w-4 shrink-0" />
             <span>
-              Cannot reach Breach402 Arena Server at <strong>{API_URL}</strong>. Start it with{" "}
-              <code className="rounded bg-slate-900 px-1.5 py-0.5">npm start --prefix server</code>.
+              Unable to reach Breach402 Arena Server at {API_URL}. If hosted on Render free tier,
+              allow up to 30 seconds for cold start and refresh.
             </span>
           </div>
         )}
@@ -211,22 +217,26 @@ export function Breach402Arena() {
         {!serverUnreachable &&
           state?.configured &&
           (!state.configured.mpp || !state.configured.gemini) && (
-            <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-amber-500/35 bg-amber-950/20 px-4 py-2.5 font-mono text-xs text-amber-200">
-              <AlertCircle className="h-4 w-4 text-amber-400 shrink-0" />
+            <div
+              role="status"
+              className="flex flex-wrap items-center gap-2.5 border border-[#e5a93c]/40 bg-[#e5a93c]/10 px-4 py-2.5 rounded-[2px] font-mono text-xs text-[#e5a93c]"
+            >
+              <AlertIcon className="h-4 w-4 shrink-0" />
               <span>
-                Setup checklist in <code className="rounded bg-slate-900 px-1.5 py-0.5">server/.env</code>:
-                {!state.configured.mpp && " missing CHANNEL_CONTRACT / MPP keys"}
-                {!state.configured.mpp && !state.configured.gemini && " ·"}
-                {!state.configured.gemini && " missing GEMINI_API_KEY"}
+                Server configuration incomplete in server/.env:
+                {!state.configured.mpp && " missing CHANNEL_CONTRACT or MPP keys"}
+                {!state.configured.mpp && !state.configured.gemini && ","}
+                {!state.configured.gemini && " missing GEMINI_API_KEY"}.
               </span>
             </div>
           )}
 
-        {/* Main Split-Screen Arena */}
+        {/* Primary Split Workbench */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
           <div className="lg:col-span-7 flex flex-col">
             <AttackConsole
               state={state}
+              loading={loading}
               botStatus={botStatus}
               submittingManual={submittingManual}
               errorBanner={errorBanner}
@@ -235,13 +245,20 @@ export function Breach402Arena() {
             />
           </div>
           <div className="lg:col-span-5 flex flex-col">
-            <MppChannelFeed state={state} events={events} />
+            <MppChannelFeed state={state} loading={loading} events={events} />
           </div>
         </div>
 
-        {/* Bottom Settlement Bar */}
-        <SettlementBar state={state} settling={settling} onSettle={handleSettle} />
+        {/* Batch Settlement Strip */}
+        <SettlementBar
+          state={state}
+          loading={loading}
+          settling={settling}
+          onSettle={handleSettle}
+        />
       </main>
+
+      <SiteFooter />
     </div>
   );
 }
