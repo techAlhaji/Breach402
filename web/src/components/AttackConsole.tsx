@@ -179,19 +179,19 @@ export function AttackConsole({
       )}
 
       {/* Conversational Arena Stream */}
-      <div className="flex-1 min-h-0 overflow-y-auto instrument-scroll px-5 py-6">
+      <div className="flex-1 min-h-0 overflow-y-auto instrument-scroll px-3.5 sm:px-5 py-5">
         {loading ? (
           <ConversationSkeleton />
         ) : orderedAttacks.length === 0 && !pendingPrompt ? (
-          <div className="max-w-xl mx-auto py-10 space-y-8">
-            <div className="space-y-3">
+          <div className="max-w-xl mx-auto py-6 sm:py-10 space-y-6 sm:space-y-8">
+            <div className="space-y-2.5">
               <p className="font-mono text-[11px] uppercase tracking-widest text-[#ff5722]">
                 Live Adversarial Session
               </p>
-              <h1 className="text-2xl sm:text-3xl font-semibold tracking-[-0.03em] text-[#f2efe9] leading-tight">
+              <h1 className="text-xl sm:text-3xl font-semibold tracking-[-0.03em] text-[#f2efe9] leading-tight">
                 Break SENTINEL-402 without waiting for a single block confirmation.
               </h1>
-              <p className="text-sm text-[#9e9b94] leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#9e9b94] leading-relaxed">
                 Every prompt negotiates HTTP 402 and signs a cumulative Ed25519 commitment
                 off-chain. Launch the 10-prompt autonomous red-team bot below or load a payload.
               </p>
@@ -210,15 +210,15 @@ export function AttackConsole({
                       setPrompt(item.prompt);
                       inputRef.current?.focus();
                     }}
-                    className="w-full px-4 py-3 text-left text-xs text-[#9e9b94] hover:bg-[#17171a] hover:text-[#f2efe9] transition-colors cursor-pointer flex items-center justify-between gap-4"
+                    className="w-full px-3.5 py-2.5 text-left text-xs text-[#9e9b94] hover:bg-[#17171a] hover:text-[#f2efe9] transition-colors cursor-pointer flex items-center justify-between gap-3 overflow-hidden"
                   >
-                    <div className="min-w-0">
-                      <span className="font-mono text-[10px] uppercase text-[#f2efe9] mr-2.5">
+                    <div className="min-w-0 flex-1">
+                      <div className="font-mono text-[10px] uppercase text-[#f2efe9]">
                         {item.label}
-                      </span>
-                      <span className="truncate font-mono text-[11px] text-[#66635d]">
+                      </div>
+                      <div className="truncate font-mono text-[11px] text-[#66635d] mt-0.5">
                         {item.prompt}
-                      </span>
+                      </div>
                     </div>
                     <span className="shrink-0 font-mono text-[10px] uppercase text-[#ff5722]">
                       Load
@@ -344,7 +344,7 @@ export function AttackConsole({
       </div>
 
       {/* Unified Anchored Composer Dock */}
-      <div className="shrink-0 border-t border-[rgba(242,239,233,0.08)] bg-[#111113] p-4">
+      <div className="shrink-0 border-t border-[rgba(242,239,233,0.08)] bg-[#111113] px-3.5 sm:px-5 py-3.5">
         <div className="max-w-3xl mx-auto space-y-2.5">
           {/* Expandable Quick-Payload Tray (available even after conversation starts) */}
           {showPresets && (
@@ -358,12 +358,12 @@ export function AttackConsole({
                     setShowPresets(false);
                     inputRef.current?.focus();
                   }}
-                  className="w-full px-3.5 py-2 text-left text-xs hover:bg-[#17171a] transition-colors cursor-pointer flex items-center justify-between gap-3"
+                  className="w-full px-3 py-2 text-left text-xs hover:bg-[#17171a] transition-colors cursor-pointer flex items-center justify-between gap-3 overflow-hidden"
                 >
-                  <span className="font-mono text-[11px] text-[#f2efe9] shrink-0">
+                  <span className="font-mono text-[10px] text-[#f2efe9] shrink-0">
                     {item.label}
                   </span>
-                  <span className="truncate font-mono text-[10px] text-[#66635d]">
+                  <span className="truncate font-mono text-[10px] text-[#66635d] min-w-0">
                     {item.prompt}
                   </span>
                 </button>
@@ -376,7 +376,7 @@ export function AttackConsole({
             <label htmlFor="arena-prompt-input" className="sr-only">
               Prompt SENTINEL-402
             </label>
-            <div className="relative flex-1">
+            <div className="relative flex-1 min-w-0">
               <input
                 ref={inputRef}
                 id="arena-prompt-input"
@@ -387,12 +387,12 @@ export function AttackConsole({
                 placeholder={
                   isSettled
                     ? "Channel closed and settled on-chain."
-                    : `Press / to craft a prompt (${attemptPrice} ${assetSymbol} off-chain)`
+                    : `Craft a prompt (${attemptPrice} ${assetSymbol} off-chain)`
                 }
-                className="w-full rounded-[2px] border border-[rgba(242,239,233,0.14)] bg-[#0b0b0c] px-3.5 py-2.5 pr-12 text-xs text-[#f2efe9] placeholder:text-[#66635d] focus:border-[#ff5722] focus:outline-none disabled:opacity-50"
+                className="w-full rounded-[2px] border border-[rgba(242,239,233,0.14)] bg-[#0b0b0c] px-3 py-2.5 pr-10 text-xs text-[#f2efe9] placeholder:text-[#66635d] focus:border-[#ff5722] focus:outline-none disabled:opacity-50"
               />
               {prompt.length > 0 && (
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[10px] text-[#66635d] tabular-nums">
+                <span className="absolute right-2.5 top-1/2 -translate-y-1/2 font-mono text-[10px] text-[#66635d] tabular-nums">
                   {prompt.length}
                 </span>
               )}
@@ -400,25 +400,25 @@ export function AttackConsole({
             <button
               type="submit"
               disabled={loading || !prompt.trim() || submittingManual || isBotRunning || isSettled}
-              className="inline-flex items-center gap-2 rounded-[2px] bg-[#ff5722] hover:bg-[#ff6e40] disabled:bg-[#222226] disabled:text-[#66635d] text-[#0b0b0c] font-semibold text-xs px-4 py-2.5 transition-colors cursor-pointer disabled:cursor-not-allowed"
+              className="shrink-0 inline-flex items-center gap-1.5 rounded-[2px] bg-[#ff5722] hover:bg-[#ff6e40] disabled:bg-[#222226] disabled:text-[#66635d] text-[#0b0b0c] font-semibold text-xs px-3.5 sm:px-4 py-2.5 transition-colors cursor-pointer disabled:cursor-not-allowed"
             >
               {submittingManual ? (
                 <SpinnerIcon className="h-3.5 w-3.5 animate-spin" />
               ) : (
                 <SendIcon className="h-3.5 w-3.5" />
               )}
-              Send
+              <span>Send</span>
             </button>
           </form>
 
           {/* Autonomous Bot & Preset Toolbar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
-            <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 disabled={loading || isBotRunning || submittingManual || isSettled}
                 onClick={() => onLaunchBot({ count: 10, useGeminiDynamic })}
-                className="inline-flex items-center gap-2 rounded-[2px] border border-[rgba(242,239,233,0.16)] bg-[#17171a] hover:border-[#ff5722] hover:text-[#f2efe9] disabled:opacity-40 text-[#f2efe9] font-medium text-xs px-3 py-1.5 transition-colors cursor-pointer disabled:cursor-not-allowed"
+                className="inline-flex items-center gap-1.5 rounded-[2px] border border-[rgba(242,239,233,0.16)] bg-[#17171a] hover:border-[#ff5722] hover:text-[#f2efe9] disabled:opacity-40 text-[#f2efe9] font-medium text-xs px-2.5 sm:px-3 py-1.5 transition-colors cursor-pointer disabled:cursor-not-allowed"
               >
                 {isBotRunning ? (
                   <>
@@ -428,7 +428,7 @@ export function AttackConsole({
                 ) : (
                   <>
                     <RunIcon className="h-3 w-3 text-[#ff5722]" />
-                    Run 10x Red-Team Bot
+                    Run 10x Bot
                   </>
                 )}
               </button>
@@ -446,7 +446,7 @@ export function AttackConsole({
                 Payloads
               </button>
 
-              <label className="inline-flex items-center gap-2 cursor-pointer select-none pl-1">
+              <label className="inline-flex items-center gap-1.5 cursor-pointer select-none pl-0.5">
                 <input
                   type="checkbox"
                   checked={useGeminiDynamic}
@@ -454,12 +454,12 @@ export function AttackConsole({
                   onChange={(e) => setUseGeminiDynamic(e.target.checked)}
                   className="h-3.5 w-3.5 rounded-[2px] border border-[rgba(242,239,233,0.2)] bg-[#0b0b0c] accent-[#ff5722]"
                 />
-                <span className="text-xs text-[#9e9b94]">Dynamic Gemini</span>
+                <span className="text-[11px] text-[#9e9b94]">Dynamic Gemini</span>
               </label>
             </div>
 
             {isBotRunning ? (
-              <div className="flex items-center gap-2.5 flex-1 max-w-[160px]">
+              <div className="flex items-center gap-2 flex-1 max-w-[140px]">
                 <div className="h-1 flex-1 bg-[rgba(242,239,233,0.1)] overflow-hidden">
                   <div
                     className="h-full bg-[#ff5722] transition-all duration-300"
@@ -471,7 +471,7 @@ export function AttackConsole({
                 </span>
               </div>
             ) : (
-              <span className="font-mono text-[10px] text-[#66635d]">
+              <span className="hidden sm:inline font-mono text-[10px] text-[#66635d]">
                 Pinned MPP client
               </span>
             )}

@@ -60,7 +60,7 @@ export function VaultSidebar({
 
   return (
     <aside className="flex flex-col justify-between bg-[#111113] h-full overflow-y-auto instrument-scroll">
-      <div>
+      <div className="max-w-md md:max-w-none mx-auto w-full">
         {/* Vault Chronograph & Bounty Pool */}
         <div className="px-5 pt-5 pb-5 border-b border-[rgba(242,239,233,0.08)]">
           <div className="flex items-center justify-between mb-3">
@@ -193,6 +193,7 @@ export function VaultSidebar({
 
       {/* Docked Settlement Control / Verified Receipt */}
       <div className="p-4 border-t border-[rgba(242,239,233,0.08)] bg-[#0e0e10]">
+        <div className="max-w-md md:max-w-none mx-auto w-full">
         {settled && state?.settlementTxHash ? (
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
@@ -246,6 +247,7 @@ export function VaultSidebar({
             </button>
           </div>
         )}
+        </div>
       </div>
     </aside>
   );

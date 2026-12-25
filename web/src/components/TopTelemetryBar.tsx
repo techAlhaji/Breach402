@@ -12,8 +12,8 @@ interface TopTelemetryBarProps {
 }
 
 function truncateAddress(addr: string) {
-  if (addr.length <= 16) return addr;
-  return `${addr.slice(0, 6)}...${addr.slice(-5)}`;
+  if (addr.length <= 14) return addr;
+  return `${addr.slice(0, 5)}...${addr.slice(-4)}`;
 }
 
 export function TopTelemetryBar({
@@ -40,10 +40,10 @@ export function TopTelemetryBar({
   };
 
   return (
-    <header className="h-12 shrink-0 border-b border-[rgba(242,239,233,0.08)] bg-[#0b0b0c] px-4 flex items-center justify-between gap-4">
+    <header className="min-h-12 shrink-0 border-b border-[rgba(242,239,233,0.08)] bg-[#0b0b0c] px-3 sm:px-4 py-2 flex items-center justify-between gap-2 sm:gap-4">
       {/* Left: Wordmark & Navigation */}
-      <div className="flex items-center gap-6">
-        <Link href="/" className="flex items-center gap-2 text-[#f2efe9]">
+      <div className="flex items-center gap-4 sm:gap-6 min-w-0">
+        <Link href="/" className="flex items-center gap-2 text-[#f2efe9] shrink-0">
           <span className="h-6 w-6 rounded-[2px] border border-[rgba(242,239,233,0.16)] bg-[#111113] flex items-center justify-center text-[#ff5722]">
             <VaultMark className="h-3.5 w-3.5" />
           </span>
@@ -69,15 +69,17 @@ export function TopTelemetryBar({
       </div>
 
       {/* Right: Channel Address + Stream Status */}
-      <div className="flex items-center gap-2.5">
-        <span className="hidden lg:inline-block font-mono text-[10px] uppercase tracking-wider text-[#66635d]">
+      <div className="flex items-center gap-2 shrink-0">
+        <span className="hidden xl:inline-block font-mono text-[10px] uppercase tracking-wider text-[#66635d]">
           Stellar Testnet
         </span>
 
-        <div className="flex items-center gap-1.5 border border-[rgba(242,239,233,0.1)] bg-[#111113] px-2.5 py-1 rounded-[2px] font-mono text-[11px]">
-          <span className="text-[#66635d] text-[10px] uppercase">Channel</span>
+        <div className="flex items-center gap-1.5 border border-[rgba(242,239,233,0.1)] bg-[#111113] px-2 sm:px-2.5 py-1 rounded-[2px] font-mono text-[11px]">
+          <span className="hidden sm:inline text-[#66635d] text-[10px] uppercase">
+            Channel
+          </span>
           {loading ? (
-            <span className="skeleton-bar inline-block h-2.5 w-24 rounded-[2px]" />
+            <span className="skeleton-bar inline-block h-2.5 w-20 rounded-[2px]" />
           ) : channelId ? (
             <>
               <a
